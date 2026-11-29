@@ -9,6 +9,7 @@ import {
   getTags,
   getVendor,
   getPrice,
+  getTieredPricingRules,
   getSize,
   getColor,
   getCategoryId,
@@ -177,6 +178,12 @@ export const FIELD_DEFINITIONS: FieldDefinition[] = [
     scope: "variant",
     trustLevel: "blind_update",
     transform: (item) => item["Tier price"].trim(),
+  },
+  {
+    shopifyField: "Variant Metafield: tiered_pricing.rules [json]",
+    scope: "variant",
+    trustLevel: "blind_update",
+    transform: getTieredPricingRules,
   },
   {
     shopifyField: "Variant Metafield: custom.accountmate_price [money]",

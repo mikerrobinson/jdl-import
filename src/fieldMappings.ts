@@ -254,22 +254,95 @@ export function getTitle(accountMateItem: AccountMateItem) {
 }
 
 /**
- * Shopify price is the AccountMate base price plus whatever surcharge AccountMate
- * reports. Amount wins over percent when both are present.
+ * Adds whatever surcharge AccountMate reports on top of a base price. Percent
+ * wins over amount when both are present: amount is a flat dollar figure
+ * computed against the item's list price, so it only happens to produce the
+ * right number at that one price point -- against any other base (eg a
+ * tiered-pricing break), it's wrong, while percent scales correctly against
+ * whatever base is being surcharged.
  */
-export function getPrice(accountMateItem: AccountMateItem) {
-  const base = parseFloat(accountMateItem["Price"]);
+function applySurcharge(base: number, accountMateItem: AccountMateItem) {
   const amount = parseFloat(accountMateItem["Surcharge amount"]) || 0;
   const percent = parseFloat(accountMateItem["Surcharge percent"]) || 0;
 
   let surcharge = 0;
-  if (amount > 0) {
-    surcharge = amount;
-  } else if (percent > 0 && Number.isFinite(base)) {
+  if (percent > 0 && Number.isFinite(base)) {
     surcharge = +(base * (percent / 100)).toFixed(2);
+  } else if (amount > 0) {
+    surcharge = amount;
   }
 
-  return Number.isFinite(base) ? (base + surcharge).toFixed(2) : "";
+  return base + surcharge;
+}
+
+/**
+ * Shopify price is the AccountMate base price plus whatever surcharge AccountMate
+ * reports.
+ */
+export function getPrice(accountMateItem: AccountMateItem) {
+  const base = parseFloat(accountMateItem["Price"]);
+  return Number.isFinite(base)
+    ? applySurcharge(base, accountMateItem).toFixed(2)
+    : "";
+}
+
+/**
+ * AccountMate's "Tier price" column packs quantity breaks as
+ * "<minQty>:<unitPrice>,<minQty>:<unitPrice>,...". Each unit price is a base
+ * price in the same sense as the "Price" column, so it needs the same
+ * surcharge applied before being handed to Shopify.
+ */
+function parseTierPrices(
+  raw: string,
+): Array<{ minimumQuantity: number; price: number }> {
+  return raw
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const [qty, price] = entry.split(":");
+      return { minimumQuantity: parseInt(qty, 10), price: parseFloat(price) };
+    })
+    .filter(
+      (tier) =>
+        Number.isInteger(tier.minimumQuantity) &&
+        tier.minimumQuantity > 0 &&
+        Number.isFinite(tier.price),
+    );
+}
+
+/**
+ * Builds the `tiered_pricing.rules` variant metafield (owned by the Tiered
+ * Pricing app) from AccountMate's "Tier price" column. AccountMate's tier
+ * prices are always the absolute post-discount unit price, so every break
+ * uses discountType "fixed_price" rather than a percentage/amount-off
+ * discount. The qty-1 tier is dropped -- that's just the normal variant
+ * price, not a discount break. Returns "" when nothing is left (no tiered
+ * pricing at all), same as the other AccountMate-sourced fields.
+ */
+export function getTieredPricingRules(accountMateItem: AccountMateItem) {
+  const tiers = parseTierPrices(accountMateItem["Tier price"]).filter(
+    (tier) => tier.minimumQuantity > 1,
+  );
+  if (tiers.length === 0) return "";
+
+  const breaks = tiers.map((tier) => ({
+    minimumQuantity: tier.minimumQuantity,
+    value: applySurcharge(tier.price, accountMateItem).toFixed(2),
+  }));
+
+  return JSON.stringify({
+    version: 2,
+    discounts: [
+      {
+        name: "All",
+        discountType: "fixed_price",
+        audience: { type: "all" },
+        source: { provider: "app_metafield" },
+        breaks,
+      },
+    ],
+  });
 }
 
 export function getDescription(accountMateItem: AccountMateItem) {
