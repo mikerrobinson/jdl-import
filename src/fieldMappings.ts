@@ -47,7 +47,8 @@ const TRAILING_PACK_SIZE_PATTERN =
 export function getManufacturerPartNumber(accountMateItem: AccountMateItem) {
   let mpn = accountMateItem["SKU"].trim();
 
-  const prefix = SKU_MANUFACTURER_PREFIX[accountMateItem["Manufacturer"].trim()];
+  const prefix =
+    SKU_MANUFACTURER_PREFIX[accountMateItem["Manufacturer"].trim()];
   if (prefix && mpn.toUpperCase().startsWith(prefix)) {
     mpn = mpn.slice(prefix.length);
   }
@@ -226,11 +227,7 @@ export function getHandle(accountMateItem: AccountMateItem) {
     getSpecSuffixHandle(accountMateItem),
   ];
 
-  return segments
-    .filter(Boolean)
-    .map(slugify)
-    .filter(Boolean)
-    .join("-");
+  return segments.filter(Boolean).map(slugify).filter(Boolean).join("-");
 }
 
 /**
@@ -573,7 +570,7 @@ const ROLL_SIZE_PATTERN =
 export function getSize(accountMateItem: AccountMateItem) {
   const SKU_SIZE_OVERRIDE: Record<string, string> = {
     "VV-P-236  CAN 1-LB": "1-lb Can",
-    "SCOTCH-BR7447": "20-count Box",
+    "SCOTCH-BR7447": "Box (20 Count)",
   };
   const sku = accountMateItem["SKU"];
   if (Object.hasOwn(SKU_SIZE_OVERRIDE, sku)) return SKU_SIZE_OVERRIDE[sku];
@@ -591,8 +588,8 @@ export function getSize(accountMateItem: AccountMateItem) {
   const UOM_TO_SIZE: Record<string, string> = {
     "1-GL KIT": "1 Gallon Kit",
     "1-QT KIT": "1 Quart Kit",
-    "1.25-GL KT": "1.25 Gallon Kit",
-    "1.5-GL KT": "1.5 Gallon Kit",
+    "1.25-GL KIT": "1.25 Gallon Kit",
+    "1.5-GL KIT": "1.5 Gallon Kit",
     "1.5 -GL KT": "1.5 Gallon Kit",
     "2-GL KIT": "2 Gallon Kit",
     "2-QT KIT": "2 Quart Kit",
@@ -634,11 +631,16 @@ export function getColor(accountMateItem: AccountMateItem) {
 
   const handles = new Set<string>();
   for (const part of parts) {
-    for (const [pattern, toHandle] of COLOR_SPEC_PREFIXES) {
-      const match = part.match(pattern);
-      if (match) {
-        handles.add(toHandle(match[1]));
-        break;
+    // first check for exceptions
+    if (part === "PMS-PROCESS BLACK C") {
+      handles.add("pantone-process-black-c");
+    } else {
+      for (const [pattern, toHandle] of COLOR_SPEC_PREFIXES) {
+        const match = part.match(pattern);
+        if (match) {
+          handles.add(toHandle(match[1]));
+          break;
+        }
       }
     }
   }

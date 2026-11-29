@@ -138,11 +138,6 @@ export function generateSyncPlan(
     }
 
     if (hasTrustedChanges) {
-      if (isNewVariant) {
-        trustedFields["Variant Inventory Tracker"] = "shopify";
-        trustedFields["Variant Inventory Policy"] = "deny";
-      }
-
       results.trustedUpdates.push({
         handle: matchedProduct.handle,
         variantId: existingActiveVariant?.variantId,

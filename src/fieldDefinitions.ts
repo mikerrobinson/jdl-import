@@ -64,6 +64,19 @@ export const FIELD_DEFINITIONS: FieldDefinition[] = [
     transform: (item) => item["On hand"],
   },
   {
+    shopifyField: "Variant Inventory Tracker",
+    scope: "variant",
+    trustLevel: "blind_update",
+    transform: () => "shopify",
+  },
+  {
+    shopifyField: "Variant Inventory Policy",
+    scope: "variant",
+    trustLevel: "blind_update",
+    transform: (item) =>
+      isTruthy(item["Backorders allowed"]) ? "continue" : "deny",
+  },
+  {
     shopifyField: "Variant Weight",
     scope: "variant",
     trustLevel: "blind_update",
@@ -201,7 +214,8 @@ export const FIELD_DEFINITIONS: FieldDefinition[] = [
     transform: (item) => item["Manufacturer"].trim(),
   },
   {
-    shopifyField: "Metafield: shopify.color-pattern [list.metaobject_reference]",
+    shopifyField:
+      "Metafield: shopify.color-pattern [list.metaobject_reference]",
     scope: "product",
     trustLevel: "blind_update",
     transform: getColor,
