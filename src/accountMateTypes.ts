@@ -14,6 +14,7 @@ export interface AccountMateItem {
   "Meets specs": string;
   "Color specs": string;
   "Lead time": string;
+  "Lead time sentence": string;
   Taxable: string;
   "Backorders allowed": string;
   "On hand": string;

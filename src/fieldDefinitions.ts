@@ -127,6 +127,13 @@ export const FIELD_DEFINITIONS: FieldDefinition[] = [
     transform: (item) => Number(item["Lead time"] || 0),
   },
   {
+    shopifyField:
+      "Variant Metafield: custom.accountmate_lead_time_sentence [single_line_text_field]",
+    scope: "variant",
+    trustLevel: "blind_update",
+    transform: (item) => item["Lead time sentence"].trim(),
+  },
+  {
     shopifyField: "Variant Metafield: custom.length [dimension]",
     scope: "variant",
     trustLevel: "blind_update",
