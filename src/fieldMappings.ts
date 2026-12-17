@@ -579,9 +579,15 @@ export function getCategory(accountMateItem: AccountMateItem) {
  * abrasive) just gets "".
  */
 const PARENT_COLLECTION: Record<string, string> = {
-  primer: "aviation-primers",
-  topcoat: "aviation-topcoats",
-  carc: "chemical-agent-resistive-coatings-carc",
+  primer: "primers",
+  topcoat: "exterior-paints",
+  carc: "chemical-agent-resistant-topcoats",
+  sealant: "sealants",
+  adhesive: "adhesives",
+  grease: "lubricants",
+  abrasive: "abrasives",
+  tapeMasking: "tapes",
+  tape: "tapes",
 };
 
 export function getParentCollection(accountMateItem: AccountMateItem) {
@@ -706,7 +712,9 @@ export function getColor(accountMateItem: AccountMateItem) {
   for (const part of parts) {
     // first check for exceptions
     if (part === "PMS-PROCESS BLACK C") {
-      handles.add("pantone-process-black-c");
+      handles.add("pms-process-black-c");
+    } else if (part === "PMS-P26-13C METALLIC GOLD") {
+      handles.add("pms-p26-13c");
     } else {
       for (const [pattern, toHandle] of COLOR_SPEC_PREFIXES) {
         const match = part.match(pattern);
